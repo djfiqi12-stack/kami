@@ -2,6 +2,9 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 const jwt = require('jsonwebtoken');
+const { Expo } = require('expo-server-sdk');
+
+const expo = new Expo();
 
 const verifyToken = (req, res, next) => {
   const token = req.headers['authorization'];
@@ -12,6 +15,20 @@ const verifyToken = (req, res, next) => {
     next();
   } catch (err) {
     res.status(401).json({ message: 'Invalid token' });
+  }
+};
+
+const sendPushNotification = async (pushToken, title, body) => {
+  if (!Expo.isExpoPushToken(pushToken)) return;
+  try {
+    await expo.sendPushNotificationsAsync([{
+      to: pushToken,
+      sound: 'default',
+      title,
+      body,
+    }]);
+  } catch (err) {
+    console.error('Push notification error:', err);
   }
 };
 
@@ -30,6 +47,25 @@ router.post('/', verifyToken, async (req, res) => {
       'INSERT INTO matches (user1_id, user2_id) VALUES ($1, $2) RETURNING *',
       [req.userId, matchedUserId]
     );
+
+    // Send push notification to matched user
+    const matchedUser = await pool.query(
+      'SELECT push_token, name FROM users WHERE id = $1',
+      [matchedUserId]
+    );
+    const currentUser = await pool.query(
+      'SELECT name FROM users WHERE id = $1',
+      [req.userId]
+    );
+
+    if (matchedUser.rows[0]?.push_token) {
+      await sendPushNotification(
+        matchedUser.rows[0].push_token,
+        '💘 New Match!',
+        `You matched with ${currentUser.rows[0].name} on Kami Cupid!`
+      );
+    }
+
     res.status(201).json(newMatch.rows[0]);
   } catch (err) {
     console.error(err);
@@ -41,7 +77,7 @@ router.post('/', verifyToken, async (req, res) => {
 router.get('/', verifyToken, async (req, res) => {
   try {
     const matches = await pool.query(
-      `SELECT u.id, u.name, u.age, u.bio FROM users u
+      `SELECT u.id, u.name, u.age, u.bio, u.photo FROM users u
        INNER JOIN matches m ON (m.user1_id = u.id OR m.user2_id = u.id)
        WHERE (m.user1_id = $1 OR m.user2_id = $1) AND u.id != $1`,
       [req.userId]

@@ -43,5 +43,18 @@ router.put('/profile', verifyToken, async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 });
-
+// Save push token
+router.post('/push-token', verifyToken, async (req, res) => {
+  const { pushToken } = req.body;
+  try {
+    await pool.query(
+      'UPDATE users SET push_token = $1 WHERE id = $2',
+      [pushToken, req.userId]
+    );
+    res.json({ message: 'Push token saved' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 module.exports = router;

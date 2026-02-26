@@ -1,3 +1,5 @@
+const { Expo } = require('expo-server-sdk');
+const expo = new Expo();
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
