@@ -19,7 +19,7 @@ const verifyToken = (req, res, next) => {
 router.get('/', verifyToken, async (req, res) => {
   try {
     const users = await pool.query(
-      'SELECT id, name, age, gender, bio, interests, looking_for FROM users WHERE id != $1',
+      'SELECT id, name, age, gender, bio, interests, looking_for, photo FROM users WHERE id != $1',
       [req.userId]
     );
     res.json(users.rows);
