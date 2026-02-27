@@ -1,75 +1,95 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../App.css';
 import { useNavigate, useParams } from 'react-router-dom';
-import { sendMessage, getMessages, getMatches } from '../api';
+import { getMessages, sendMessage, getMatches } from '../api';
+import { io } from 'socket.io-client';
+
+const SOCKET_URL = 'https://kami-production-02dd.up.railway.app';
 
 function Chat() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [match, setMatch] = useState({ name: 'Loading...', age: '' });
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  const [match, setMatch] = useState(null);
   const [loading, setLoading] = useState(true);
+  const user = JSON.parse(localStorage.getItem('user'));
+  const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const roomId = [user?.id, id].sort().join('_');
 
   useEffect(() => {
-    const fetchMatchInfo = async () => {
-      try {
-        const response = await getMatches();
-        const matchedUser = response.data.find((m) => m.id === parseInt(id));
-        if (matchedUser) setMatch(matchedUser);
-      } catch (err) {
-        console.error('Error fetching match info:', err);
-      }
-    };
+    loadData();
 
-    const fetchMessages = async () => {
-      try {
-        const response = await getMessages(id);
-        setMessages(response.data);
-      } catch (err) {
-        console.error('Error fetching messages:', err);
-      }
-      setLoading(false);
-    };
+    // Connect to socket
+    socketRef.current = io(SOCKET_URL);
+    socketRef.current.emit('join_room', roomId);
 
-    fetchMatchInfo();
-    fetchMessages();
-  }, [id]);
+    // Listen for incoming messages
+    socketRef.current.on('receive_message', (data) => {
+      setMessages(prev => [...prev, data]);
+    });
+
+    return () => {
+      socketRef.current.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const getTime = () => {
-    const now = new Date();
-    return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const loadData = async () => {
+    try {
+      const matchRes = await getMatches();
+      const matchedUser = matchRes.data.find(m => m.id === parseInt(id));
+      setMatch(matchedUser);
+
+      const msgRes = await getMessages(id);
+      setMessages(msgRes.data);
+    } catch (err) {
+      console.error('Error loading chat:', err);
+    }
+    setLoading(false);
   };
 
   const handleSend = async () => {
     if (!input.trim()) return;
-    const tempMessage = { sender_id: 'me', content: input, created_at: new Date() };
-    setMessages([...messages, tempMessage]);
-    setInput('');
+
+    const newMessage = {
+      sender_id: user?.id,
+      receiver_id: parseInt(id),
+      content: input,
+      created_at: new Date(),
+      roomId
+    };
+
+    // Add to local messages immediately
+    setMessages(prev => [...prev, newMessage]);
+
+    // Send via socket to other user
+    socketRef.current.emit('send_message', newMessage);
+
+    // Save to database
     try {
       await sendMessage(parseInt(id), input);
     } catch (err) {
-      console.error('Error sending message:', err);
+      console.error('Error saving message:', err);
     }
+
+    setInput('');
   };
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter') handleSend();
   };
 
-  const user = JSON.parse(localStorage.getItem('user'));
-
   if (loading) {
     return (
       <div className="container">
         <div className="hero">
-          <h1 className="logo">💘 Kami Cupid</h1>
-          <p className="tagline">Loading chat...</p>
+          <p className="auth-eyebrow">✦ Kami Cupid</p>
+          <h1 className="auth-title">Loading...</h1>
         </div>
       </div>
     );
@@ -80,48 +100,52 @@ function Chat() {
       <div className="chat-header">
         <button className="back-btn" onClick={() => navigate('/matches')}>← Back</button>
         <div className="chat-header-info">
-          <div className="chat-avatar">👤</div>
+          <div className="chat-avatar">
+            {match?.photo
+              ? <img src={match.photo} alt={match.name} style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
+              : '👤'}
+          </div>
           <div>
-            <h3>{match.name}, {match.age}</h3>
-            <p>Online now 🟢</p>
+            <h3>{match?.name}, {match?.age}</h3>
+            <p>🟢 Online</p>
           </div>
         </div>
       </div>
 
       <div className="chat-messages">
-        {messages.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#aaa', marginTop: '20px' }}>
+        {messages.length === 0 && (
+          <p style={{ textAlign: 'center', color: 'var(--muted)', fontStyle: 'italic', marginTop: 40 }}>
             No messages yet! Say hello 👋
           </p>
-        ) : (
-          messages.map((msg, index) => {
-            const isMe = msg.sender_id === user?.id || msg.sender_id === 'me';
-            return (
-              <div key={index} className={`message-row ${isMe ? 'me' : 'them'}`}>
-                {!isMe && <div className="msg-avatar">👤</div>}
-                <div className="message-bubble-wrap">
-                  <div className={`message-bubble ${isMe ? 'bubble-me' : 'bubble-them'}`}>
-                    {msg.content}
-                  </div>
-                  <p className="msg-time">{getTime()}</p>
-                </div>
-              </div>
-            );
-          })
         )}
+        {messages.map((msg, index) => {
+          const isMe = msg.sender_id === user?.id;
+          return (
+            <div key={index} className={`message-row ${isMe ? 'me' : ''}`}>
+              {!isMe && <div className="msg-avatar">👤</div>}
+              <div className="message-bubble-wrap">
+                <div className={`message-bubble ${isMe ? 'bubble-me' : 'bubble-them'}`}>
+                  {msg.content}
+                </div>
+                <span className="msg-time">
+                  {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+            </div>
+          );
+        })}
         <div ref={messagesEndRef} />
       </div>
 
       <div className="chat-input-area">
         <input
-          type="text"
+          className="chat-input"
           placeholder="Type a message..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyPress={handleKeyPress}
-          className="chat-input"
         />
-        <button onClick={handleSend} className="send-btn">💘 Send</button>
+        <button className="send-btn" onClick={handleSend}>💘 Send</button>
       </div>
     </div>
   );
