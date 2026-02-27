@@ -11,10 +11,14 @@ dotenv.config();
 const app = express();
 
 app.use(cors({
-  origin: ['https://kami-murex.vercel.app', 'http://localhost:3000'],
+  origin: [
+    'https://kamicupid.com',
+    'https://www.kamicupid.com',
+    'https://kami-murex.vercel.app',
+    'http://localhost:3000'
+  ],
   credentials: true
 }));
-app.use(express.json());
 
 // Serve uploaded photos as static files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
