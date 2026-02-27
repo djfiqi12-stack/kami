@@ -22,11 +22,24 @@ function Chat() {
     loadData();
 
     // Connect to socket
-    socketRef.current = io(SOCKET_URL);
-    socketRef.current.emit('join_room', roomId);
+    console.log('Connecting to socket...');
+    socketRef.current = io(SOCKET_URL, {
+      transports: ['websocket', 'polling']
+    });
+    
+    socketRef.current.on('connect', () => {
+      console.log('Socket connected!', socketRef.current.id);
+      socketRef.current.emit('join_room', roomId);
+      console.log('Joined room:', roomId);
+    });
+
+    socketRef.current.on('connect_error', (err) => {
+      console.log('Socket error:', err.message);
+    });
 
     // Listen for incoming messages
     socketRef.current.on('receive_message', (data) => {
+      console.log('Received message:', data);
       setMessages(prev => [...prev, data]);
     });
 
