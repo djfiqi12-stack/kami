@@ -8,15 +8,28 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sendMessage, getMessages, getMatches } from '../../api';
 
+interface Message {
+  sender_id: number | null;
+  content: string;
+  created_at: Date;
+}
+
+interface Match {
+  id: number;
+  name: string;
+  age: number;
+}
+
 export default function ChatScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const [match, setMatch] = useState({ name: 'Loading...', age: '' });
-  const [messages, setMessages] = useState([]);
+  const chatId = Array.isArray(id) ? id[0] : id;
+  const [match, setMatch] = useState<Match>({ id: 0, name: 'Loading...', age: 0 });
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
-  const [userId, setUserId] = useState(null);
-  const flatListRef = useRef(null);
+  const [userId, setUserId] = useState<number | null>(null);
+  const flatListRef = useRef<FlatList>(null);
 
   useEffect(() => {
     loadData();
@@ -24,14 +37,14 @@ export default function ChatScreen() {
 
   const loadData = async () => {
     try {
-      const user = JSON.parse(await AsyncStorage.getItem('user'));
+      const user = JSON.parse(await AsyncStorage.getItem('user') || '{}');
       setUserId(user?.id);
 
       const matchRes = await getMatches();
-      const matchedUser = matchRes.data.find((m) => m.id === parseInt(id));
+      const matchedUser = matchRes.data.find((m: any) => m.id === parseInt(chatId));
       if (matchedUser) setMatch(matchedUser);
 
-      const msgRes = await getMessages(id);
+      const msgRes = await getMessages(chatId);
       setMessages(msgRes.data);
     } catch (err) {
       console.error('Error loading chat:', err);
@@ -41,7 +54,7 @@ export default function ChatScreen() {
 
   const handleSend = async () => {
     if (!input.trim()) return;
-    const tempMsg = {
+    const tempMsg: Message = {
       sender_id: userId,
       content: input,
       created_at: new Date()
@@ -49,7 +62,7 @@ export default function ChatScreen() {
     setMessages(prev => [...prev, tempMsg]);
     setInput('');
     try {
-      await sendMessage(parseInt(id), input);
+      await sendMessage(parseInt(chatId), input);
     } catch (err) {
       console.error('Error sending message:', err);
     }
@@ -70,7 +83,6 @@ export default function ChatScreen() {
     >
       <StatusBar barStyle="dark-content" />
 
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Text style={styles.backBtnText}>← Back</Text>
@@ -86,7 +98,6 @@ export default function ChatScreen() {
         </View>
       </View>
 
-      {/* Messages */}
       <FlatList
         ref={flatListRef}
         data={messages}
@@ -117,7 +128,6 @@ export default function ChatScreen() {
         }}
       />
 
-      {/* Input */}
       <View style={styles.inputArea}>
         <TextInput
           style={styles.input}

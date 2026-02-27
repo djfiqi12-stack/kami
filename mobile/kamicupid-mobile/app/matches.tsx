@@ -8,7 +8,7 @@ import { getMatches } from '../api';
 
 export default function MatchesScreen() {
   const router = useRouter();
-  const [matches, setMatches] = useState([]);
+  const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function MatchesScreen() {
           <TouchableOpacity
             key={match.id}
             style={styles.matchCard}
-            onPress={() => router.push(`/chat/${match.id}`)}
+            onPress={() => router.push(`/chat/${match.id}` as any)}
           >
             <View style={styles.matchPhoto}>
               {match.photo ? (
@@ -75,7 +75,7 @@ export default function MatchesScreen() {
             </View>
             <TouchableOpacity
               style={styles.msgBtn}
-              onPress={() => router.push(`/chat/${match.id}`)}
+              onPress={() => router.push(`/chat/${match.id}` as any)}
             >
               <Text style={styles.msgBtnText}>💬</Text>
             </TouchableOpacity>

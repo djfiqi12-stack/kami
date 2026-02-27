@@ -5,12 +5,22 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { login } from '../api';
+import * as Notifications from 'expo-notifications';
+import * as Device from 'expo-device';
+import { login, savePushToken } from '../api';
 
 export default function LoginScreen() {
   const router = useRouter();
   const [form, setForm] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
+
+  const registerForPushNotifications = async () => {
+    if (!Device.isDevice) return null;
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status !== 'granted') return null;
+    const token = await Notifications.getExpoPushTokenAsync();
+    return token.data;
+  };
 
   const handleLogin = async () => {
     if (!form.email || !form.password) {
@@ -22,6 +32,10 @@ export default function LoginScreen() {
       const response = await login(form);
       await AsyncStorage.setItem('token', response.data.token);
       await AsyncStorage.setItem('user', JSON.stringify(response.data.user));
+      const pushToken = await registerForPushNotifications();
+      if (pushToken) {
+        await savePushToken(pushToken);
+      }
       router.replace('/swipe');
     } catch (err) {
       Alert.alert('Error', 'Invalid email or password');
