@@ -12,14 +12,10 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: [
-      'https://kamicupid.com',
-      'https://www.kamicupid.com',
-      'https://kami-murex.vercel.app',
-      'http://localhost:3000'
-    ],
+    origin: '*',
     methods: ['GET', 'POST']
-  }
+  },
+  transports: ['websocket', 'polling']
 });
 
 app.use(cors({
