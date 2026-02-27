@@ -20,6 +20,7 @@
     "jsonwebtoken": "*",
     "multer": "*",
     "multer-storage-cloudinary": "*",
-    "pg": "*"
+    "pg": "*",
+    "socket.io": "^4.8.3"
   }
 }

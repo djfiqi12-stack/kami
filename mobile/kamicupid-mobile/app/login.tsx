@@ -15,12 +15,31 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   const registerForPushNotifications = async () => {
-    if (!Device.isDevice) return null;
-    const { status } = await Notifications.requestPermissionsAsync();
-    if (status !== 'granted') return null;
-    const token = await Notifications.getExpoPushTokenAsync();
+  try {
+    if (!Device.isDevice) {
+      console.log('Not a physical device');
+      return null;
+    }
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+    if (finalStatus !== 'granted') {
+      console.log('Permission not granted');
+      return null;
+    }
+    const token = await Notifications.getExpoPushTokenAsync({
+      projectId: 'bf61fbae-5981-4a07-8ec4-6797261e04a9'
+    });
+    console.log('Push token:', token.data);
     return token.data;
-  };
+  } catch (err) {
+    console.error('Push token error:', err);
+    return null;
+  }
+};
 
   const handleLogin = async () => {
     if (!form.email || !form.password) {

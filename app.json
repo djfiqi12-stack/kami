@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "e9fffef2-b37c-4d41-8226-32145303c8d6"
+      }
+    },
+    "android": {
+      "package": "com.kamicupid.app"
+    }
+  }
+}

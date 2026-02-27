@@ -17,14 +17,11 @@
       "bundleIdentifier": "com.kamicupid.app"
     },
     "android": {
-  "adaptiveIcon": {
-    "foregroundImage": "./assets/images/icon.png",
-    "backgroundColor": "#fdf0f3"
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#fdf0f3"
       },
-      "package": "com.kamicupid.app",
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
-      ]
+      "package": "com.kamicupid.app"
     },
     "web": {
       "bundler": "metro",
@@ -39,7 +36,6 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {},
       "eas": {
         "projectId": "bf61fbae-5981-4a07-8ec4-6797261e04a9"
       }
