@@ -9,9 +9,9 @@ import { getUsers, createMatch } from '../api';
 
 export default function SwipeScreen() {
   const router = useRouter();
-  const [profiles, setProfiles] = useState([]);
+  const [profiles, setProfiles] = useState<any[]>([]);
   const [current, setCurrent] = useState(0);
-  const [matches, setMatches] = useState([]);
+  const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiping, setSwiping] = useState(false);
 
@@ -40,7 +40,7 @@ export default function SwipeScreen() {
         setMatches(prev => [...prev, profile]);
         Alert.alert('💘 It\'s a Match!', `You and ${profile.name} liked each other!`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.log('Match error:', err.message);
     }
     setCurrent(prev => prev + 1);
@@ -115,12 +115,15 @@ export default function SwipeScreen() {
           </View>
         )}
         <View style={styles.cardOverlay}>
-          <Text style={styles.cardName}>{profile.name}, {profile.age}</Text>
-          <Text style={styles.cardBio}>{profile.bio}</Text>
-          {profile.interests && (
-            <Text style={styles.cardInterests}>✦ {profile.interests}</Text>
-          )}
-        </View>
+  <Text style={styles.cardName}>{profile.name}, {profile.age}</Text>
+  {profile.distance !== null && profile.distance !== undefined && (
+    <Text style={styles.cardDistance}>📍 {profile.distance} km away</Text>
+  )}
+  <Text style={styles.cardBio}>{profile.bio}</Text>
+  {profile.interests && (
+    <Text style={styles.cardInterests}>✦ {profile.interests}</Text>
+  )}
+</View>
       </View>
 
       {/* Counter */}
@@ -254,7 +257,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     padding: 24,
-    background: 'transparent',
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   cardName: {
@@ -262,6 +264,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: 'white',
     marginBottom: 6,
+  },
+  cardDistance: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.85)',
+    marginBottom: 4,
   },
   cardBio: {
     fontSize: 14,

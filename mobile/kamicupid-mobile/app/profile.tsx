@@ -7,6 +7,7 @@ import {
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { updateProfile } from '../api';
 
 export default function ProfileScreen() {
@@ -14,10 +15,15 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState({
     bio: '',
     interests: '',
-    looking_for: ''
+    looking_for: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
+    location_name: ''
   });
-  const [photo, setPhoto] = useState(null);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationSet, setLocationSet] = useState(false);
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -29,6 +35,36 @@ export default function ProfileScreen() {
     if (!result.canceled) {
       setPhoto(result.assets[0].uri);
     }
+  };
+
+  const getLocation = async () => {
+    setLocationLoading(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission denied', 'Please allow location access');
+        setLocationLoading(false);
+        return;
+      }
+      const location = await Location.getCurrentPositionAsync({});
+      const { latitude, longitude } = location.coords;
+
+      // Reverse geocode
+      const geocode = await Location.reverseGeocodeAsync({ latitude, longitude });
+      const city = geocode[0]?.city || geocode[0]?.region || 'Unknown';
+      const country = geocode[0]?.country || '';
+
+      setProfile(prev => ({
+        ...prev,
+        latitude,
+        longitude,
+        location_name: `${city}, ${country}`
+      }));
+      setLocationSet(true);
+    } catch (err) {
+      Alert.alert('Error', 'Could not get your location');
+    }
+    setLocationLoading(false);
   };
 
   const handleSave = async () => {
@@ -108,6 +144,25 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Location */}
+        {locationSet ? (
+          <View style={styles.locationSet}>
+            <Text style={styles.locationText}>📍 {profile.location_name}</Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.locationBtn}
+            onPress={getLocation}
+            disabled={locationLoading}
+          >
+            {locationLoading ? (
+              <ActivityIndicator color="#c9607a" />
+            ) : (
+              <Text style={styles.locationBtnText}>📍 Share My Location</Text>
+            )}
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={styles.btnPrimary}
@@ -247,6 +302,32 @@ const styles = StyleSheet.create({
   },
   optionTextActive: {
     color: 'white',
+  },
+  locationBtn: {
+    borderWidth: 1.5,
+    borderColor: '#f0e6ea',
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+    backgroundColor: '#fdf0f3',
+    marginBottom: 16,
+  },
+  locationBtnText: {
+    color: '#c9607a',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  locationSet: {
+    backgroundColor: '#f7e0e6',
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  locationText: {
+    color: '#c9607a',
+    fontSize: 14,
+    fontWeight: '500',
   },
   btnPrimary: {
     backgroundColor: '#c9607a',
