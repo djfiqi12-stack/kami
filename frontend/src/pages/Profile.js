@@ -9,12 +9,17 @@ function Profile() {
   const [profile, setProfile] = useState({
     bio: '',
     interests: '',
-    looking_for: ''
+    looking_for: '',
+    latitude: null,
+    longitude: null,
+    location_name: ''
   });
   const [preview, setPreview] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationSet, setLocationSet] = useState(false);
 
   const handleChange = (e) => {
     setProfile({ ...profile, [e.target.name]: e.target.value });
@@ -24,6 +29,46 @@ function Profile() {
     const file = e.target.files[0];
     setPhotoFile(file);
     setPreview(URL.createObjectURL(file));
+  };
+
+  const getLocation = () => {
+    setLocationLoading(true);
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported by your browser');
+      setLocationLoading(false);
+      console.log('locationSet:', locationSet);
+      console.log('profile.location_name:', profile.location_name);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        // Reverse geocode to get city name
+        try {
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
+          );
+          const data = await response.json();
+          const city = data.address?.city || data.address?.town || data.address?.state || 'Unknown';
+          const country = data.address?.country || '';
+          setProfile(prev => ({
+            ...prev,
+            latitude,
+            longitude,
+            location_name: `${city}, ${country}`
+          }));
+          setLocationSet(true);
+        } catch {
+          setProfile(prev => ({ ...prev, latitude, longitude, location_name: 'Location set' }));
+          setLocationSet(true);
+        }
+        setLocationLoading(false);
+      },
+      (err) => {
+        setError('Could not get your location. Please allow location access.');
+        setLocationLoading(false);
+      }
+    );
   };
 
   const handleSubmit = async (e) => {
@@ -100,6 +145,26 @@ function Profile() {
             <option value="friendship">Friendship</option>
             <option value="unsure">Not sure yet</option>
           </select>
+
+          {/* Location */}
+          <div style={{ textAlign: 'center', margin: '10px 0' }}>
+            {locationSet ? (
+              <p style={{ color: 'var(--rose)', fontSize: '14px' }}>
+                📍 {profile.location_name}
+              </p>
+            ) : (
+              <button
+                type="button"
+                className="btn-login"
+                onClick={getLocation}
+                disabled={locationLoading}
+                style={{ width: '100%' }}
+              >
+                {locationLoading ? 'Getting location...' : '📍 Share My Location'}
+              </button>
+            )}
+          </div>
+
           <button type="submit" className="btn-signup" disabled={loading}>
             {loading ? 'Saving...' : 'Save & Find Matches'}
           </button>
