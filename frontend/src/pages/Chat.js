@@ -46,6 +46,7 @@ function Chat() {
     return () => {
       socketRef.current.disconnect();
     };
+    // eslint-disable-next-line
   }, []);
 
   useEffect(() => {
