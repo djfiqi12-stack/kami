@@ -142,10 +142,13 @@ function Swipe() {
             <span className="card-avatar">👤</span>
           )}
           <div className="card-gradient-overlay">
-            <h2 className="card-name">{profile.name}, {profile.age}</h2>
-            <p className="card-bio">{profile.bio}</p>
-            {profile.interests && (
-              <p className="card-interests">✦ {profile.interests}</p>
+  <h2 className="card-name">{profile.name}, {profile.age}</h2>
+  {profile.distance !== null && profile.distance !== undefined && (
+    <p className="card-bio">📍 {profile.distance} km away</p>
+  )}
+  <p className="card-bio">{profile.bio}</p>
+  {profile.interests && (
+    <p className="card-interests">✦ {profile.interests}</p>
             )}
           </div>
         </div>
