@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import '../App.css';
 import { useNavigate } from 'react-router-dom';
-import { updateProfile, uploadPhoto } from '../api';
+import { updateProfile, uploadPhoto, getProfile } from '../api';
 
 function Profile() {
   const navigate = useNavigate();
@@ -20,6 +20,30 @@ function Profile() {
   const [loading, setLoading] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationSet, setLocationSet] = useState(false);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const response = await getProfile();
+        const data = response.data;
+        if (data.bio) {
+          setProfile({
+            bio: data.bio || '',
+            interests: data.interests || '',
+            looking_for: data.looking_for || '',
+            latitude: data.latitude || null,
+            longitude: data.longitude || null,
+            location_name: data.location_name || ''
+          });
+          if (data.location_name) setLocationSet(true);
+          if (data.photo) setPreview(data.photo);
+        }
+      } catch (err) {
+        console.error('Error loading profile:', err);
+      }
+    };
+    loadProfile();
+  }, []);
 
   const handleChange = (e) => {
     setProfile({ ...profile, [e.target.name]: e.target.value });
@@ -41,7 +65,6 @@ function Profile() {
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        // Reverse geocode to get city name
         try {
           const response = await fetch(
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
@@ -80,7 +103,6 @@ function Profile() {
         await uploadPhoto(formData);
       }
       await updateProfile(profile);
-      navigate('/swipe');
       const updatedUser = { ...user, hasProfile: true };
       localStorage.setItem('user', JSON.stringify(updatedUser));
       navigate('/swipe');
@@ -147,7 +169,6 @@ function Profile() {
             <option value="unsure">Not sure yet</option>
           </select>
 
-          {/* Location */}
           <div style={{ textAlign: 'center', margin: '10px 0' }}>
             {locationSet ? (
               <p style={{ color: 'var(--rose)', fontSize: '14px' }}>
