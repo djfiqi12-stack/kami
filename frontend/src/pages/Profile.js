@@ -82,8 +82,8 @@ function Profile() {
       await updateProfile(profile);
       navigate('/swipe');
       const updatedUser = { ...user, hasProfile: true };
-localStorage.setItem('user', JSON.stringify(updatedUser));
-navigate('/swipe');
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      navigate('/swipe');
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong');
     }
