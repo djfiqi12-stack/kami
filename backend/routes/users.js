@@ -28,6 +28,20 @@ const getDistance = (lat1, lon1, lat2, lon2) => {
   return R * c;
 };
 
+// Get current user profile - MUST BE BEFORE GET /
+router.get('/profile', verifyToken, async (req, res) => {
+  try {
+    const user = await pool.query(
+      'SELECT id, name, age, bio, interests, looking_for, photo, latitude, longitude, location_name FROM users WHERE id = $1',
+      [req.userId]
+    );
+    res.json(user.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 // Get profiles to swipe on
 router.get('/', verifyToken, async (req, res) => {
   try {
