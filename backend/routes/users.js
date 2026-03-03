@@ -36,14 +36,25 @@ router.get('/', verifyToken, async (req, res) => {
       [req.userId]
     );
 
-    const users = await pool.query(
-      'SELECT id, name, age, gender, bio, interests, looking_for, photo, latitude, longitude, location_name FROM users WHERE id != $1',
+    // Get already matched user IDs
+    const matchedUsers = await pool.query(
+      'SELECT user1_id, user2_id FROM matches WHERE user1_id = $1 OR user2_id = $1',
       [req.userId]
+    );
+    const matchedIds = matchedUsers.rows.map(m =>
+      m.user1_id === req.userId ? m.user2_id : m.user1_id
+    );
+    matchedIds.push(req.userId); // exclude self
+
+    const users = await pool.query(
+      `SELECT id, name, age, gender, bio, interests, looking_for, photo, latitude, longitude, location_name 
+       FROM users 
+       WHERE id != ALL($1::int[])`,
+      [matchedIds]
     );
 
     let profiles = users.rows;
 
-    // If current user has location, sort by distance
     if (currentUser.rows[0]?.latitude && currentUser.rows[0]?.longitude) {
       const userLat = parseFloat(currentUser.rows[0].latitude);
       const userLon = parseFloat(currentUser.rows[0].longitude);
@@ -60,7 +71,6 @@ router.get('/', verifyToken, async (req, res) => {
         return { ...profile, distance: null };
       });
 
-      // Sort by distance
       profiles.sort((a, b) => {
         if (a.distance === null) return 1;
         if (b.distance === null) return -1;

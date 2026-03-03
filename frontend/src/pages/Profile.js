@@ -36,8 +36,6 @@ function Profile() {
     if (!navigator.geolocation) {
       setError('Geolocation is not supported by your browser');
       setLocationLoading(false);
-      console.log('locationSet:', locationSet);
-      console.log('profile.location_name:', profile.location_name);
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -83,6 +81,9 @@ function Profile() {
       }
       await updateProfile(profile);
       navigate('/swipe');
+      const updatedUser = { ...user, hasProfile: true };
+localStorage.setItem('user', JSON.stringify(updatedUser));
+navigate('/swipe');
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong');
     }
